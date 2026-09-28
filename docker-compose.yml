@@ -1,0 +1,77 @@
+# Имя проекта задано явно: Compose не умеет выводить его из кириллического имени папки.
+name: potok
+
+# Режимы:
+#   docker compose up -d                   — только PostgreSQL (для npm run dev)
+#   docker compose --profile app up -d     — весь форум: PostgreSQL + миграции/seed + приложение
+# Секреты берутся из файла .env рядом с этим файлом (см. .env.example).
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql://forum:forum@postgres:5432/forum?schema=public
+  IP_HASH_SALT: ${IP_HASH_SALT:?Задайте IP_HASH_SALT в .env}
+  UPLOAD_DIR: /app/uploads
+  MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: potok-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: forum
+      POSTGRES_PASSWORD: forum
+      POSTGRES_DB: forum
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Начиная с PostgreSQL 18 образ хранит данные в /var/lib/postgresql/<версия>/docker,
+      # поэтому монтируется родительский каталог.
+      - potok-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forum -d forum"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Одноразовый контейнер: миграции + seed (пустая база заполняется демо-данными)
+  migrate:
+    profiles: [app]
+    build:
+      context: .
+      target: migrator
+    image: potok-migrate
+    environment:
+      <<: *app-env
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Задайте ADMIN_PASSWORD в .env}
+    volumes:
+      - ./uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    profiles: [app]
+    build:
+      context: .
+      target: runner
+      args:
+        MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
+    image: potok-app
+    container_name: potok-app
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      SESSION_SECRET: ${SESSION_SECRET:?Задайте SESSION_SECRET в .env}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      # Тот же каталог, что использует npm run dev, — картинки общие для обоих режимов
+      - ./uploads:/app/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  potok-pgdata:

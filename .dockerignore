@@ -1,0 +1,19 @@
+# Зависимости и артефакты ставятся и собираются внутри образа
+node_modules
+.next
+src/generated
+*.tsbuildinfo
+next-env.d.ts
+
+# Секреты и данные — только через переменные окружения и тома
+.env
+.env.*
+!.env.example
+uploads
+
+# Служебное
+.git
+.claude
+npm-debug.log*
+Dockerfile
+.dockerignore

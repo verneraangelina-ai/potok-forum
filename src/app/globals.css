@@ -1,0 +1,325 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Единственное место, где задаётся внешний вид: цвета, радиусы, шрифты, эффекты.
+ * Чтобы сменить стиль, достаточно поменять переменные в :root (светлая тема) и .dark (тёмная).
+ */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", "Consolas", monospace;
+  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-upvote: var(--upvote);
+  --color-downvote: var(--downvote);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Светлая тема — «бумага» из референса Gateway Flow */
+:root {
+  --radius: 0.625rem;
+
+  --background: oklch(0.958 0.008 260);
+  --foreground: oklch(0.24 0.02 265);
+  --card: oklch(1 0 0 / 82%);
+  --card-foreground: oklch(0.24 0.02 265);
+  --popover: oklch(0.99 0.003 260);
+  --popover-foreground: oklch(0.24 0.02 265);
+  --primary: oklch(0.24 0.02 265);
+  --primary-foreground: oklch(0.98 0.003 260);
+  --secondary: oklch(0.92 0.01 260);
+  --secondary-foreground: oklch(0.24 0.02 265);
+  --muted: oklch(0.93 0.008 260);
+  --muted-foreground: oklch(0.5 0.02 265);
+  --accent: oklch(0.92 0.012 260);
+  --accent-foreground: oklch(0.24 0.02 265);
+  --destructive: oklch(0.56 0.21 27);
+  --success: oklch(0.55 0.13 155);
+  --warning: oklch(0.62 0.15 70);
+  --border: oklch(0.24 0.02 265 / 11%);
+  --input: oklch(0.24 0.02 265 / 18%);
+  --ring: oklch(0.5 0.02 265);
+
+  --upvote: oklch(0.62 0.18 45);
+  --downvote: oklch(0.52 0.16 262);
+
+  /* Градиентная рамка при наведении */
+  --glow: oklch(0.24 0.02 265 / 35%);
+  /* Размытие подложки у полупрозрачных карточек */
+  --surface-blur: 16px;
+  /* Цвет фона и линий анимированного фона */
+  --backdrop: #eef1f6;
+
+  /* Категориальная палитра графиков (проверена на различимость при дальтонизме) */
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+
+  --sidebar: oklch(0.975 0.005 260 / 88%);
+  --sidebar-foreground: oklch(0.24 0.02 265);
+  --sidebar-primary: oklch(0.24 0.02 265);
+  --sidebar-primary-foreground: oklch(0.98 0.003 260);
+  --sidebar-accent: oklch(0.92 0.012 260);
+  --sidebar-accent-foreground: oklch(0.24 0.02 265);
+  --sidebar-border: oklch(0.24 0.02 265 / 10%);
+  --sidebar-ring: oklch(0.5 0.02 265);
+}
+
+/* Тёмная тема — чёрный монохром из референса Gateway Flow */
+.dark {
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.93 0.008 255);
+  --card: oklch(0.08 0.004 260 / 86%);
+  --card-foreground: oklch(0.93 0.008 255);
+  --popover: oklch(0.12 0.005 260);
+  --popover-foreground: oklch(0.93 0.008 255);
+  --primary: oklch(0.96 0.003 255);
+  --primary-foreground: oklch(0.1 0.004 260);
+  --secondary: oklch(0.19 0.008 260);
+  --secondary-foreground: oklch(0.93 0.008 255);
+  --muted: oklch(0.17 0.008 260);
+  --muted-foreground: oklch(0.66 0.02 258);
+  --accent: oklch(0.2 0.01 260);
+  --accent-foreground: oklch(0.96 0.003 255);
+  --destructive: oklch(0.66 0.19 25);
+  --success: oklch(0.72 0.14 155);
+  --warning: oklch(0.8 0.14 80);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: oklch(0.7 0.02 258);
+
+  --upvote: oklch(0.78 0.15 55);
+  --downvote: oklch(0.72 0.12 258);
+
+  --glow: oklch(1 0 0 / 28%);
+  --backdrop: #000000;
+
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+
+  --sidebar: oklch(0.07 0.004 260 / 90%);
+  --sidebar-foreground: oklch(0.93 0.008 255);
+  --sidebar-primary: oklch(0.96 0.003 255);
+  --sidebar-primary-foreground: oklch(0.1 0.004 260);
+  --sidebar-accent: oklch(0.19 0.008 260);
+  --sidebar-accent-foreground: oklch(0.96 0.003 255);
+  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar-ring: oklch(0.7 0.02 258);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--foreground) 22%, transparent);
+  }
+}
+
+/* Полупрозрачная поверхность поверх анимированного фона */
+@utility surface {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  @apply backdrop-blur-(--surface-blur);
+  border: 1px solid var(--border);
+}
+
+/* Градиентная рамка, проявляющаяся при наведении или фокусе (как в референсе) */
+@utility glow-border {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(110deg, transparent, var(--glow), transparent);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+    z-index: 1;
+  }
+  &:hover::before,
+  &:focus-within::before {
+    opacity: 1;
+  }
+}
+
+/* Заголовки в стиле референса: тонкие, в верхнем регистре */
+@utility display-title {
+  font-weight: 200;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+/* Мелкие подписи-метки */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* Оформление пользовательского Markdown */
+@layer components {
+  .markdown {
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+  }
+  .markdown > * + * {
+    margin-top: 0.75em;
+  }
+  .markdown h1,
+  .markdown h2,
+  .markdown h3,
+  .markdown h4 {
+    font-weight: 600;
+    line-height: 1.3;
+    margin-top: 1.1em;
+  }
+  .markdown h1 {
+    font-size: 1.35em;
+  }
+  .markdown h2 {
+    font-size: 1.2em;
+  }
+  .markdown h3,
+  .markdown h4 {
+    font-size: 1.05em;
+  }
+  .markdown a {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklch, var(--foreground) 35%, transparent);
+    text-underline-offset: 3px;
+  }
+  .markdown a:hover {
+    text-decoration-color: var(--foreground);
+  }
+  .markdown ul {
+    list-style: disc;
+    padding-left: 1.4em;
+  }
+  .markdown ol {
+    list-style: decimal;
+    padding-left: 1.4em;
+  }
+  .markdown li + li {
+    margin-top: 0.25em;
+  }
+  .markdown li > p {
+    margin: 0;
+  }
+  .markdown blockquote {
+    border-left: 2px solid var(--border);
+    padding-left: 0.9em;
+    color: var(--muted-foreground);
+  }
+  .markdown code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: var(--muted);
+    border-radius: calc(var(--radius) * 0.5);
+    padding: 0.1em 0.35em;
+  }
+  .markdown pre {
+    background: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.8em 1em;
+    overflow-x: auto;
+  }
+  .markdown pre code {
+    background: none;
+    padding: 0;
+  }
+  .markdown hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+  }
+  .markdown table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.92em;
+  }
+  .markdown th,
+  .markdown td {
+    border: 1px solid var(--border);
+    padding: 0.35em 0.7em;
+  }
+  .markdown th {
+    background: var(--muted);
+    font-weight: 600;
+  }
+  .markdown input[type="checkbox"] {
+    margin-right: 0.4em;
+    vertical-align: middle;
+  }
+}

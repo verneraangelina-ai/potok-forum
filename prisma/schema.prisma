@@ -1,0 +1,247 @@
+// Схема данных анонимного форума «Поток».
+// Удаление везде мягкое: deletedAt / deletedById / deleteReason.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StaffRole {
+  ADMIN
+  MODERATOR
+}
+
+enum ReportTargetType {
+  POST
+  COMMENT
+}
+
+enum ReportReason {
+  SPAM
+  OFFENSIVE
+  ILLEGAL
+  OFFTOPIC
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  RESOLVED
+  REJECTED
+}
+
+enum ModerationTargetType {
+  BOARD
+  POST
+  COMMENT
+  REPORT
+  BAN
+  STAFF
+}
+
+enum ModerationAction {
+  BOARD_CREATE
+  BOARD_UPDATE
+  BOARD_REORDER
+  BOARD_LOCK
+  BOARD_UNLOCK
+  BOARD_DELETE
+  BOARD_RESTORE
+  POST_DELETE
+  POST_RESTORE
+  POST_PIN
+  POST_UNPIN
+  POST_LOCK
+  POST_UNLOCK
+  POST_MOVE
+  COMMENT_DELETE
+  COMMENT_RESTORE
+  REPORT_RESOLVE
+  REPORT_REJECT
+  BAN_CREATE
+  BAN_REVOKE
+  STAFF_CREATE
+  STAFF_ROLE_CHANGE
+  STAFF_ACTIVATE
+  STAFF_DEACTIVATE
+  STAFF_PASSWORD_RESET
+}
+
+model Board {
+  id           Int        @id @default(autoincrement())
+  slug         String     @unique @db.VarChar(32)
+  title        String     @db.VarChar(64)
+  description  String     @default("") @db.VarChar(300)
+  rules        String     @default("")
+  isLocked     Boolean    @default(false)
+  sortOrder    Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deletedAt    DateTime?
+  deletedById  Int?
+  deleteReason String?    @db.VarChar(500)
+  deletedBy    StaffUser? @relation("BoardDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  posts        Post[]
+
+  @@index([deletedAt, sortOrder])
+}
+
+model Post {
+  id           Int        @id @default(autoincrement())
+  boardId      Int
+  board        Board      @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  title        String     @db.VarChar(200)
+  body         String     @default("")
+  imageUrl     String?    @db.VarChar(255)
+  linkUrl      String?    @db.VarChar(2048)
+  authorName   String     @db.VarChar(32)
+  anonId       String     @db.VarChar(64)
+  ipHash       String     @db.VarChar(64)
+  /// Кэш суммы голосов
+  score        Int        @default(0)
+  /// Кэш количества неудалённых комментариев
+  commentCount Int        @default(0)
+  isPinned     Boolean    @default(false)
+  /// Комментарии закрыты
+  isLocked     Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deletedAt    DateTime?
+  deletedById  Int?
+  deleteReason String?    @db.VarChar(500)
+  deletedBy    StaffUser? @relation("PostDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  comments     Comment[]
+  votes        Vote[]
+  reports      Report[]
+
+  @@index([boardId, createdAt(sort: Desc)])
+  @@index([score])
+  @@index([createdAt(sort: Desc)])
+  @@index([anonId])
+  @@index([ipHash])
+}
+
+model Comment {
+  id           Int        @id @default(autoincrement())
+  postId       Int
+  post         Post       @relation(fields: [postId], references: [id], onDelete: Restrict)
+  parentId     Int?
+  parent       Comment?   @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Restrict)
+  replies      Comment[]  @relation("CommentReplies")
+  body         String
+  authorName   String     @db.VarChar(32)
+  anonId       String     @db.VarChar(64)
+  ipHash       String     @db.VarChar(64)
+  createdAt    DateTime   @default(now())
+  deletedAt    DateTime?
+  deletedById  Int?
+  deleteReason String?    @db.VarChar(500)
+  deletedBy    StaffUser? @relation("CommentDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  reports      Report[]
+
+  @@index([postId, createdAt])
+  @@index([parentId])
+  @@index([createdAt(sort: Desc)])
+  @@index([anonId])
+  @@index([ipHash])
+}
+
+model Vote {
+  id        Int      @id @default(autoincrement())
+  postId    Int
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  anonId    String   @db.VarChar(64)
+  ipHash    String   @db.VarChar(64)
+  /// +1 или -1
+  value     Int      @db.SmallInt
+  createdAt DateTime @default(now())
+
+  @@unique([postId, anonId])
+  @@index([ipHash])
+}
+
+model Report {
+  id             Int              @id @default(autoincrement())
+  targetType     ReportTargetType
+  postId         Int?
+  post           Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  commentId      Int?
+  comment        Comment?         @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reason         ReportReason
+  details        String?          @db.VarChar(500)
+  reporterAnonId String           @db.VarChar(64)
+  status         ReportStatus     @default(PENDING)
+  resolvedById   Int?
+  resolvedBy     StaffUser?       @relation("ReportResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt     DateTime?
+  createdAt      DateTime         @default(now())
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([postId])
+  @@index([commentId])
+  @@index([reporterAnonId])
+}
+
+model Ban {
+  id          Int       @id @default(autoincrement())
+  ipHash      String?   @db.VarChar(64)
+  anonId      String?   @db.VarChar(64)
+  reason      String    @db.VarChar(500)
+  /// null — бан навсегда
+  expiresAt   DateTime?
+  createdById Int
+  createdBy   StaffUser @relation("BanCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime  @default(now())
+  revokedAt   DateTime?
+
+  @@index([ipHash])
+  @@index([anonId])
+  @@index([createdAt(sort: Desc)])
+}
+
+model StaffUser {
+  id              Int             @id @default(autoincrement())
+  username        String          @unique @db.VarChar(32)
+  passwordHash    String
+  role            StaffRole       @default(MODERATOR)
+  isActive        Boolean         @default(true)
+  /// Увеличивается при сбросе пароля — старые сессии становятся недействительными
+  sessionVersion  Int             @default(0)
+  createdAt       DateTime        @default(now())
+  lastLoginAt     DateTime?
+  deletedBoards   Board[]         @relation("BoardDeletedBy")
+  deletedPosts    Post[]          @relation("PostDeletedBy")
+  deletedComments Comment[]       @relation("CommentDeletedBy")
+  resolvedReports Report[]        @relation("ReportResolvedBy")
+  bans            Ban[]           @relation("BanCreatedBy")
+  logs            ModerationLog[]
+}
+
+model ModerationLog {
+  id         Int                  @id @default(autoincrement())
+  staffId    Int
+  staff      StaffUser            @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  action     ModerationAction
+  targetType ModerationTargetType
+  targetId   String               @db.VarChar(64)
+  details    Json                 @default("{}")
+  createdAt  DateTime             @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([staffId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+}
+
+/// Хранилище счётчиков rate-limiter-flexible (RateLimiterPostgres).
+/// Порядок и типы колонок должны совпадать с ожиданиями библиотеки.
+model RateLimit {
+  key    String  @id @db.VarChar(255)
+  points Int     @default(0)
+  expire BigInt?
+
+  @@map("rate_limits")
+}
